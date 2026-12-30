@@ -80,7 +80,9 @@ test("post, draw, edit, copy, zoom, switch, recover and delete", async ({
   await expect(page.getByRole("status", { name: "Save status" })).toHaveText(
     "Copied",
   );
-  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+  const clipboard = (
+    await page.evaluate(() => navigator.clipboard.readText())
+  ).replace(/\r\n/g, "\n");
   expect(clipboard.startsWith(comment + "\n\n```json\n")).toBe(true);
   const parsed = JSON.parse(
     clipboard.slice(clipboard.indexOf("```json\n") + 8, -4),
@@ -387,7 +389,9 @@ test("deletion recovers unsaved feedback and ignores a late save response", asyn
   await recovered
     .getByRole("button", { name: "Copy recovered feedback" })
     .click();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const copied = (
+    await page.evaluate(() => navigator.clipboard.readText())
+  ).replace(/\r\n/g, "\n");
   expect(copied.startsWith(comment + "\n\n```json\n")).toBe(true);
   expect(
     JSON.parse(copied.slice(copied.indexOf("```json\n") + 8, -4)).image_id,
