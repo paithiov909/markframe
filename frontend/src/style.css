@@ -97,9 +97,22 @@ output {
 .viewport {
   flex: 1;
   min-height: 200px;
-  overflow: auto;
+  overflow: scroll;
   background: #191c22;
   touch-action: none;
+}
+.viewport::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+.viewport::-webkit-scrollbar-track,
+.viewport::-webkit-scrollbar-corner {
+  background: #30343c;
+}
+.viewport::-webkit-scrollbar-thumb {
+  background: #687385;
+  border: 3px solid #30343c;
+  border-radius: 7px;
 }
 .pan {
   cursor: grab;
