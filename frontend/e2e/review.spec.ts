@@ -109,6 +109,10 @@ test("post, draw, edit, copy, zoom, switch, recover and delete", async ({
       : route.continue(),
   );
   await page.getByLabel("Selected annotation").fill("unsaved 日本語");
+  await page.getByRole("button", { name: "Display view" }).click();
+  await expect(page.getByLabel("Selected annotation")).toHaveValue(
+    "unsaved 日本語",
+  );
   await expect(page.getByRole("alert")).toContainText("Simulated save failure");
   const second = await (
     await request.post("/api/images", {
@@ -117,6 +121,7 @@ test("post, draw, edit, copy, zoom, switch, recover and delete", async ({
       },
     })
   ).json();
+  await expect(page.getByLabel("Image history")).toContainText("second.png");
   await expect(page.getByRole("alert").first()).toContainText(
     "Simulated save failure",
   );
@@ -500,4 +505,57 @@ test("reconnect reconciles missed deletion and annotation 404 does not delete an
   await recovered
     .getByRole("button", { name: "Discard recovered feedback" })
     .click();
+});
+
+test("display follows posts, browses history and returns to review", async ({
+  page,
+  request,
+}) => {
+  await request.delete("/api/images", { data: { all: true } });
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Display view" }).click();
+  await expect(page.getByText("No images")).toBeVisible();
+  const first = await postReviewImage(request, "first.png");
+  const frame = page.getByAltText("first.png");
+  await expect(frame).toHaveCSS("opacity", "1");
+  await expect(frame).toHaveCSS("object-fit", "contain");
+  expect(await frame.boundingBox()).toEqual({
+    x: 0,
+    y: 0,
+    width: 360,
+    height: 700,
+  });
+  await expect(page.locator("textarea, .a9s-annotationlayer")).toHaveCount(0);
+  const second = await postReviewImage(request, "second.png");
+  await expect(page.getByAltText("second.png")).toHaveCSS("opacity", "1");
+  await page.getByLabel("Previous image").click();
+  await expect(frame).toHaveCSS("opacity", "1");
+  await page.getByLabel("Next image").click();
+  await expect(page.getByAltText("second.png")).toHaveCSS("opacity", "1");
+  await request.delete(`/api/images/${second.id}`);
+  await expect(frame).toHaveCSS("opacity", "1");
+  await expect(frame).toHaveCSS("cursor", "none");
+  await page.mouse.move(10, 10);
+  await expect(frame).toHaveCSS("cursor", "auto");
+  await page.getByRole("button", { name: "Review" }).click();
+  await expect(page.getByLabel("Image history")).toHaveValue(first.id);
+  await expect(page.getByLabel("Save status")).toHaveText("Saved");
+});
+
+test("view query selects display only on page load", async ({
+  page,
+  request,
+}) => {
+  const image = await postReviewImage(request, "direct.png");
+  await page.goto("/?view=display");
+  const display = page.getByRole("main", { name: "Display view" });
+  await expect(display.getByAltText("direct.png")).toBeVisible();
+  await page.getByRole("button", { name: "Review" }).click();
+  await expect(page.getByLabel("Image history")).toHaveValue(image.id);
+  await expect(page).toHaveURL("/?view=display");
+  await page.reload();
+  await expect(display).toBeVisible();
+  await page.goto("/?view=unknown");
+  await expect(page.getByLabel("Image history")).toHaveValue(image.id);
 });

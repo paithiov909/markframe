@@ -9,6 +9,7 @@ import {
 } from "@annotorious/react";
 import "@annotorious/react/annotorious-react.css";
 import { commentOf, copyText, type ImageMeta } from "./copy";
+import { DisplayView } from "./DisplayView";
 import "./style.css";
 
 type Draft = { image: ImageMeta; annotation: ImageAnnotation };
@@ -33,6 +34,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return response.status === 204 ? (undefined as T) : response.json();
 }
 function App() {
+  const [display, setDisplay] = useState(
+    () => new URLSearchParams(window.location.search).get("view") === "display",
+  );
   const [images, setImages] = useState<ImageMeta[]>([]),
     [image, setImage] = useState<ImageMeta | null>(null),
     [error, setError] = useState("");
@@ -123,11 +127,37 @@ function App() {
     events.onerror = () => setError("Connection interrupted. Reconnecting…");
     return () => events.close();
   }, [refresh]);
+
+  async function openDisplay() {
+    const version = generation.current;
+    try {
+      await flush.current();
+      if (version !== generation.current) return;
+      flush.current = async () => {};
+      detach.current = () => [];
+      setError("");
+      setDisplay(true);
+    } catch {
+      // Keep the editor mounted so its save error and retry action remain available.
+    }
+  }
+
+  if (display)
+    return (
+      <DisplayView
+        image={image}
+        images={images}
+        error={error}
+        onSelect={switchTo}
+        onReview={() => setDisplay(false)}
+      />
+    );
+
   return (
     <>
       <header>
         <h1>
-          Markframe <span>LOCAL REVIEW</span>
+          Markframe <button onClick={openDisplay}>Display view</button>
         </h1>
         <select
           aria-label="Image history"

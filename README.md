@@ -2,7 +2,7 @@
 
 A local visual review surface for AI-assisted coding. Post an image, inspect it in your browser, draw a rectangle, and copy your comment with machine-readable visual context.
 
-> Markframe does not generate prompts. It preserves user-authored text and attaches machine-readable visual context to it.
+Markframe does not generate prompts. It preserves user-authored text and attaches machine-readable visual context to it.
 
 Image generation and code changes remain the responsibility of the external agent/tooling. Markframe does not call AI models, edit images or code, send chat messages, perform OCR, or require a cloud service.
 
@@ -62,6 +62,10 @@ Open browsers refresh history on deletion. They keep the selected image if it su
 5. Press **Copy**, then paste into your existing AI conversation. It contains the exact comment followed by fenced JSON with `image_id`, `image_width`, `image_height`, and the native Annotorious annotation. Empty comments produce JSON only.
 6. Use the header dropdown for previous images. New posts save pending edits before switching; a failed save keeps the current image open.
 
+Open `http://127.0.0.1:3741/?view=display` to start in **Display view**. The query only sets the initial view. Switching views leaves the URL unchanged, so reloading this link opens Display view again.
+
+Choose **Display view** in the header for a read-only, full-window view. New posts appear automatically. Use the arrows to browse older or newer images and **Review** to edit the displayed image. Move the pointer, tap, or press a key to reveal the controls after inactivity.
+
 Use **+ / −**, **Fit**, or **Reset** to inspect the image. **Pan** enables drag-to-scroll without drawing. Scrollbars are also available. Coordinates always refer to intrinsic image pixels, regardless of zoom. Tab navigation reaches the comment and controls; Copy uses the browser Clipboard API (localhost or a secure context is required).
 
 Annotations loaded into a browser are not live-synchronized with other editors; v0.1 is intended for one local reviewer. Refresh to load external API edits. SSE reconnects refresh the current image. Do not concurrently edit the same annotation in multiple browsers.
@@ -74,23 +78,23 @@ curl http://127.0.0.1:3741/api/current
 curl http://127.0.0.1:3741/api/images/IMAGE_ID/annotations
 ```
 
-| Method | Endpoint | Response |
-| --- | --- | --- |
-| GET | `/api/health` | `{"status":"ok"}` |
-| POST | `/api/images` | Multipart `image`, optional `name`; 201 image metadata |
-| GET | `/api/images` | `{"images":[...]}`, newest first; includes `annotation_count` and `size_bytes` |
-| DELETE | `/api/images/:id` | Delete one image; optional `?dry_run=true`; 200 report or 404 |
-| POST | `/api/images/prune` | JSON selection conditions; 200 report |
-| DELETE | `/api/images` | JSON `{"all":true}` required; 200 report |
-| GET | `/api/current` | `{"image":{...}}`, or `{"image":null}` before any upload |
-| GET | `/api/images/:id/content` | Original bytes and detected content type |
-| GET | `/api/images/:id/annotations` | `{"image_id":"...","annotations":[...]}` |
-| POST | `/api/images/:id/annotations` | Store envelope; 201 |
-| GET | `/api/images/:id/annotations/:aid` | Envelope plus `image_id` |
-| PUT | `/api/images/:id/annotations/:aid` | Replace existing envelope; 200 |
-| DELETE | `/api/images/:id/annotations/:aid` | 204 |
-| GET | `/api/images/:id/annotations/:aid/preview` | Full-size PNG with a visible rectangle, no comment text |
-| GET | `/api/events` | SSE `image` with `{"id":"..."}` or `images_deleted` with `{"ids":[...]}` |
+| Method | Endpoint                                   | Response                                                                       |
+| ------ | ------------------------------------------ | ------------------------------------------------------------------------------ |
+| GET    | `/api/health`                              | `{"status":"ok"}`                                                              |
+| POST   | `/api/images`                              | Multipart `image`, optional `name`; 201 image metadata                         |
+| GET    | `/api/images`                              | `{"images":[...]}`, newest first; includes `annotation_count` and `size_bytes` |
+| DELETE | `/api/images/:id`                          | Delete one image; optional `?dry_run=true`; 200 report or 404                  |
+| POST   | `/api/images/prune`                        | JSON selection conditions; 200 report                                          |
+| DELETE | `/api/images`                              | JSON `{"all":true}` required; 200 report                                       |
+| GET    | `/api/current`                             | `{"image":{...}}`, or `{"image":null}` before any upload                       |
+| GET    | `/api/images/:id/content`                  | Original bytes and detected content type                                       |
+| GET    | `/api/images/:id/annotations`              | `{"image_id":"...","annotations":[...]}`                                       |
+| POST   | `/api/images/:id/annotations`              | Store envelope; 201                                                            |
+| GET    | `/api/images/:id/annotations/:aid`         | Envelope plus `image_id`                                                       |
+| PUT    | `/api/images/:id/annotations/:aid`         | Replace existing envelope; 200                                                 |
+| DELETE | `/api/images/:id/annotations/:aid`         | 204                                                                            |
+| GET    | `/api/images/:id/annotations/:aid/preview` | Full-size PNG with a visible rectangle, no comment text                        |
+| GET    | `/api/events`                              | SSE `image` with `{"id":"..."}` or `images_deleted` with `{"ids":[...]}`       |
 
 Image metadata contains `id`, sanitized `filename`, optional `name`, detected `mime_type`, intrinsic `width` and `height`, and RFC 3339 `created_at`. Image bytes are not rewritten. Uploads are limited to 25 MiB, 16,384 pixels per side and 32 megapixels, with a 256 MiB decoder allocation limit. Multipart overhead is limited to 64 KiB beyond the image limit. SVG, point annotations, and rotated rectangles are outside v0.1.
 

@@ -57,7 +57,9 @@ h1 {
   letter-spacing: -0.5px;
   margin: 0;
 }
-h1 span {
+h1 button {
+  text-transform: uppercase;
+  background: transparent;
   font-size: 10px;
   letter-spacing: 1.5px;
   color: #8590a3;
@@ -214,7 +216,14 @@ textarea {
   header {
     padding: 0 14px;
   }
-  h1 span,
+  h1 button {
+    display: block;
+    margin: 2px 0 0;
+    padding: 4px;
+  }
+  header select {
+    min-width: 0;
+  }
   .toolbar > span,
   .actions span {
     display: none;
@@ -229,4 +238,74 @@ textarea {
 /* v0.1 supports axis-aligned rectangles; hide the optional rotation editor. */
 .a9s-rotation-handle-group {
   display: none;
+}
+
+.display {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: black;
+}
+.display img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: black;
+}
+.display img:not(.ready) {
+  opacity: 0;
+}
+.display img.ready {
+  animation: reveal 200ms ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+.display p {
+  position: relative;
+}
+.display nav {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  padding: 3px;
+  background: #13161bba;
+  border: 1px solid #ffffff30;
+  border-radius: 30px;
+  transition: opacity 180ms;
+}
+.display button {
+  border: none;
+  background: transparent;
+  border-radius: 24px;
+  min-width: 44px;
+  height: 42px;
+  font-size: 14px;
+}
+.display button[aria-label] {
+  font-size: 20px;
+}
+.display button:enabled:hover {
+  background: #ffffff20;
+}
+.display.idle,
+.display.idle * {
+  cursor: none;
+}
+.display.idle nav:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .display img.ready {
+    animation-duration: 1ms;
+  }
+  .display nav {
+    transition: none;
+  }
 }
