@@ -1,0 +1,52 @@
+name: Publish Windows x64
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-windows-x64
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix frontend
+      - run: npm run build --prefix frontend
+
+      - name: Install stable Rust for Windows x64
+        run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+      - name: Build standalone executable
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo +stable-x86_64-pc-windows-msvc build --release --locked --target x86_64-pc-windows-msvc --bin markframe
+      - name: Check executable
+        run: ./target/x86_64-pc-windows-msvc/release/markframe.exe --help
+
+      - name: Publish rolling prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=windows-latest
+          exe=target/x86_64-pc-windows-msvc/release/markframe.exe
+          title="Windows x64 (latest build)"
+          notes="Built from $GITHUB_SHA for Windows x64."
+          if gh release view "$tag" >/dev/null; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" \
+              -f sha="$GITHUB_SHA" -F force=true --silent
+            gh release upload "$tag" "$exe" --clobber
+            gh release edit "$tag" --prerelease --title "$title" --notes "$notes"
+          else
+            gh release create "$tag" "$exe" --target "$GITHUB_SHA" \
+              --prerelease --title "$title" --notes "$notes"
+          fi

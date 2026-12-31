@@ -18,6 +18,8 @@ cargo build --release --locked
 
 The executable is `target/release/markframe` (`markframe.exe` on Windows). Copy that file to your PATH. It embeds all frontend assets; Node.js and the source directory are **not needed at runtime**. Rebuild the frontend before compiling Rust whenever UI files change.
 
+Maintainers can run **Actions → Publish Windows x64 → Run workflow** on the desired branch. Each successful run moves the `windows-latest` tag and replaces the executable in the [rolling prerelease](https://github.com/paithiov909/markframe/releases/tag/windows-latest).
+
 ## Run
 
 ```sh
