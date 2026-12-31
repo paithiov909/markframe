@@ -559,3 +559,55 @@ test("view query selects display only on page load", async ({
   await page.goto("/?view=unknown");
   await expect(page.getByLabel("Image history")).toHaveValue(image.id);
 });
+
+test("review shortcuts respect comment editing and modal help", async ({
+  page,
+  request,
+}) => {
+  await request.post("/api/images", {
+    multipart: {
+      image: { name: "keys.png", mimeType: "image/png", buffer: fixture },
+    },
+  });
+  await page.goto("/");
+  await expect(page.getByRole("status", { name: "Save status" })).toHaveText(
+    "Saved",
+  );
+  const pan = page.getByRole("button", { name: "Pan", exact: true });
+  await page.keyboard.press("h");
+  await expect(pan).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Review help" }).click();
+  const help = page.getByRole("dialog");
+  await expect(help).toBeVisible();
+  await page.keyboard.press("r");
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
+  await expect(pan).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("r");
+  await expect(pan).toHaveAttribute("aria-pressed", "false");
+  const box = (await page.getByAltText("keys.png").boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 300, box.y + 250, { steps: 10 });
+  await page.mouse.up();
+  const comment = page.getByLabel("Selected annotation");
+  await comment.focus();
+  await page.keyboard.type("hr?");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Delete");
+  await expect(comment).toHaveValue("r?");
+  await expect(pan).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("?");
+  await expect(help).toBeVisible();
+  await page.keyboard.press("Delete");
+  await help.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Control+c");
+  const status = page.getByRole("status", { name: "Save status" });
+  await expect(status).toHaveText("Copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    "r?",
+  );
+  await page.keyboard.press("Delete");
+  await expect(status).toHaveText("Deleted");
+});

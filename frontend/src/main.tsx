@@ -523,6 +523,46 @@ function Editor({
       setError(String(e));
     }
   }
+  const help = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.repeat ||
+        e.altKey ||
+        help.current?.open ||
+        gesture.current ||
+        stopped.current ||
+        (e.target instanceof HTMLElement &&
+          (e.target.isContentEditable ||
+            e.target.closest("input, textarea, select")))
+      )
+        return;
+
+      const key = e.key.toLowerCase();
+      if (key === "?" && !e.ctrlKey && !e.metaKey) {
+        help.current?.showModal();
+        return;
+      }
+      if (e.shiftKey) return;
+      if (e.ctrlKey || e.metaKey) {
+        if (key === "c" && selected && window.getSelection()?.isCollapsed) {
+          e.preventDefault();
+          void copy();
+        }
+        return;
+      }
+      if (key === "r") setPan(false);
+      if (key === "h") setPan(true);
+      if (key === "delete" && selected) {
+        e.preventDefault();
+        void remove();
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  });
   const drag = useRef<{
     x: number;
     y: number;
@@ -533,12 +573,80 @@ function Editor({
     <main className="workspace">
       <div className="toolbar">
         <div>
-          <button aria-pressed={!pan} onClick={() => setPan(false)}>
+          <button
+            title="Rectangle (R)"
+            aria-keyshortcuts="R"
+            aria-pressed={!pan}
+            onClick={() => setPan(false)}
+          >
             Rectangle
           </button>
-          <button aria-pressed={pan} onClick={() => setPan(true)}>
+          <button
+            title="Pan (H)"
+            aria-keyshortcuts="H"
+            aria-pressed={pan}
+            onClick={() => setPan(true)}
+          >
             Pan
           </button>
+          <button
+            aria-label="Review help"
+            title="Review help (?)"
+            aria-haspopup="dialog"
+            onClick={() => help.current?.showModal()}
+          >
+            ?
+          </button>
+          <dialog
+            className="review-help"
+            ref={help}
+            aria-labelledby="help-title"
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <form method="dialog">
+              <h2 id="help-title">Review shortcuts</h2>
+              <button>Close</button>
+            </form>
+            <p>
+              Drag to draw a rectangle. Click a rectangle to select it, then
+              drag it to move it or drag its handles to resize it. Comments and
+              changes save automatically.
+            </p>
+            <dl>
+              <dt>Rectangle</dt>
+              <dd>
+                <kbd>R</kbd>
+              </dd>
+              <dt>Pan · drag to scroll</dt>
+              <dd>
+                <kbd>H</kbd>
+              </dd>
+              <dt>Undo</dt>
+              <dd>
+                <kbd>Ctrl</kbd> + <kbd>Z</kbd>
+              </dd>
+              <dt>Copy comment and coordinates</dt>
+              <dd>
+                <kbd>Ctrl</kbd> + <kbd>C</kbd>
+              </dd>
+              <dt>Delete selected rectangle</dt>
+              <dd>
+                <kbd>Delete</kbd>
+              </dd>
+              <dt>Open help</dt>
+              <dd>
+                <kbd>?</kbd>
+              </dd>
+              <dt>Close help</dt>
+              <dd>
+                <kbd>Esc</kbd>
+              </dd>
+            </dl>
+            <p>
+              Copy and Delete require a selected rectangle. While typing a
+              comment, normal text editing shortcuts apply.
+            </p>
+          </dialog>
         </div>
         <div>
           <button
@@ -649,12 +757,19 @@ function Editor({
         />
         <div className="actions">
           <span>Comments are copied exactly as written.</span>
-          <button disabled={!selected} onClick={() => void remove()}>
+          <button
+            title="Delete (Delete)"
+            aria-keyshortcuts="Delete"
+            disabled={!selected}
+            onClick={() => void remove()}
+          >
             Delete
           </button>
           <button
             className="primary"
             disabled={!selected}
+            title="Copy (Ctrl+C)"
+            aria-keyshortcuts="Control+C Meta+C"
             onClick={() => void copy()}
           >
             Copy

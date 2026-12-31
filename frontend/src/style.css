@@ -75,8 +75,50 @@ select {
   display: flex;
   flex-direction: column;
 }
+.review-help {
+  width: min(460px, 92vw);
+  padding: 22px;
+  color: inherit;
+  background: #191d24;
+  border: 1px solid #3a404c;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+.review-help::backdrop {
+  background: #000a;
+}
+.review-help form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.review-help h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.review-help p {
+  color: #bdc5d3;
+  margin: 14px 0 0;
+}
+.review-help dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: 16px 0;
+  border-block: 1px solid #30343c;
+}
+.review-help dd {
+  margin: 0;
+  text-align: right;
+}
+.review-help kbd {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #303846;
+}
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
