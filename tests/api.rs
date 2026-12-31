@@ -233,8 +233,8 @@ async fn rejects_invalid_requests() {
     );
 }
 #[tokio::test]
-async fn sse_announces_committed_image() {
-    let (_dir, _state, app) = setup();
+async fn sse_announces_committed_image_and_ends_on_shutdown() {
+    let (_dir, state, app) = setup();
     let res = app
         .clone()
         .oneshot(
@@ -256,6 +256,11 @@ async fn sse_announces_committed_image() {
     let text = std::str::from_utf8(frame.data_ref().unwrap()).unwrap();
     assert!(text.contains("event: image"));
     assert!(text.contains(meta["id"].as_str().unwrap()));
+    state.close_event_streams();
+    let end = tokio::time::timeout(std::time::Duration::from_secs(1), body.frame())
+        .await
+        .unwrap();
+    assert!(end.is_none());
 }
 #[test]
 fn storage_lock_and_corruption() {

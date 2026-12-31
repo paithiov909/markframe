@@ -83,9 +83,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let state = AppState::new(Storage::open(root)?);
             let listener = tokio::net::TcpListener::bind((host.as_str(), port)).await?;
             tracing::info!("Markframe listening on http://{}", listener.local_addr()?);
-            axum::serve(listener, router(state))
-                .with_graceful_shutdown(async {
+            axum::serve(listener, router(state.clone()))
+                .with_graceful_shutdown(async move {
                     let _ = tokio::signal::ctrl_c().await;
+                    state.close_event_streams();
                 })
                 .await?;
         }

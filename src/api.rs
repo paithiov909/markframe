@@ -20,7 +20,7 @@ use std::{
     io::Cursor,
     sync::{Arc, Mutex},
 };
-use tokio::sync::{Semaphore, broadcast};
+use tokio::sync::{Semaphore, broadcast, watch};
 use tokio_stream::wrappers::BroadcastStream;
 use uuid::Uuid;
 
@@ -36,13 +36,19 @@ pub struct AppState {
     pub storage: Arc<Mutex<Storage>>,
     pub events: broadcast::Sender<ServerEvent>,
     work: Arc<Semaphore>,
+    stopping: watch::Sender<bool>,
 }
 impl AppState {
+    pub fn close_event_streams(&self) {
+        self.stopping.send_replace(true);
+    }
+
     pub fn new(storage: Storage) -> Self {
         let (events, _) = broadcast::channel(64);
         Self {
             storage: Arc::new(Mutex::new(storage)),
             events,
+            stopping: watch::Sender::new(false),
             work: Arc::new(Semaphore::new(2)),
         }
     }
@@ -549,6 +555,10 @@ async fn events(
             Err(_) => ("images_deleted", json!({})),
         };
         Ok(Event::default().event(name).data(data.to_string()))
+    });
+    let mut stopping = s.stopping.subscribe();
+    let stream = stream.take_until(async move {
+        let _ = stopping.wait_for(|stop| *stop).await;
     });
     Sse::new(stream).keep_alive(KeepAlive::default())
 }
